@@ -5,7 +5,7 @@ Geração de relatórios em **HTML** com conversão automática para **PDF** via
 | | |
 |---|---|
 | **Versão** | 12.2310 |
-| **Autor** | Silvano França |
+| **Autor** | Silvano Franca |
 | **Desde** | 12/04/2026 |
 | **Interface** | Fluente (todos os métodos de configuração/construção retornam `Self`) |
 
