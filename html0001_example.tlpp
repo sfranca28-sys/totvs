@@ -1,0 +1,141 @@
+#Include "TOTVS.ch"
+#Include "Tlpp-core.th"
+
+/*/{Protheus.doc} html0001
+Exemplo de geracao de relatorio HTML -> PDF usando a classe HtmltoPdf.
+Demonstra a interface fluente e os metodos auxiliares de construcao, dispensando a montagem manual de HTML.
+
+@type    Function
+@version 12.2310
+@author  Silvano Franca
+@since   12/04/2026
+/*/
+User Function html0001()
+
+    Local oPdf    as Object
+    Local cArqPdf	:= "c:\temp\0001.pdf" as character
+    Local aInfo    	:= {} as array
+    Local aColumns  := {} as array
+    Local aRows     := {} as array
+    Local aAlign  	:= {} as array
+    Local aTable    := {} as array
+    Local nSO       := GetRemoteType()   // 1=Win, 2=Unix, 3=Mac
+
+    // Abre o ambiente apenas se ainda nao estiver aberto
+    If Select("SX2") == 0
+        RpcSetType(3)
+        RpcSetEnv("01", "01")
+    EndIf
+
+	Do Case
+		Case nSO == 3   // macOS
+			cArqPdf := "i"+substr(cArqPdf,2,Len(cArqPdf))
+		Case nSO == 2   // Linux
+			cArqPdf := "i"+substr(cArqPdf,2,Len(cArqPdf))
+	EndCase
+
+	// ===== 1. INSTANCIAÇÃO =====
+	oPdf := HtmltoPdf():New() 
+
+	// ===== 2. CONFIGURAÇÃO (toda opcional — possui defaults) =====
+	oPdf:SetTitulo("Ordem de Produção 11367201002") 		// [OPCIONAL] recomendado
+	oPdf:SetCores("#18786F", "#2AA63E") 				// [OPCIONAL] cores primária/secundária
+	oPdf:SetLogo("logo.png") 								// [OPCIONAL] logo do cabeçalho
+	oPdf:SetEmpresa("EMPLAS IND. E COM. LTDA") 				// [OPCIONAL] texto do rodapé
+	oPdf:SetPrograma("HTMLFULL") 							// [OPCIONAL] id do programa
+	oPdf:SetPagina("A4", "portrait") 						// [OPCIONAL] Formato do relatório portrait ou landscape
+	oPdf:SetFonte('Arial, "DejaVu Sans", sans-serif', 8.5) 	// [OPCIONAL] fonte/tamanho
+	oPdf:SetCabecalho(.T.) 									// [OPCIONAL] cabeçalho ligado
+	oPdf:SetRodape(.T.)	 									// [OPCIONAL] rodapé ligado
+	oPdf:SetManterHtml(.F.) 								// [OPCIONAL] apaga o .html temporário
+	oPdf:SetAbrirPdf(.T.) 									// [OPCIONAL] abre o PDF ao final
+	// oPdf:SetBrowser("C:\...\chrome.exe") 				// [OPCIONAL] só se a detecção falhar
+	// oPdf:AddCss(" .destaque { background:#fffae6; } ") 		// [OPCIONAL] CSS adicional
+
+	// ===== 3. CONSTRUÇÃO DO CONTEÚDO ---- Opcional com no máximo 3 campos por linha
+	aAdd( aInfo, {{"Produto", "T35NT000006"}, {"Descrição", "TAMPA 35 MM EM PP NATURAL"}} ) 
+	aAdd( aInfo, {{"Emissão", "24/06/2026"}, {"Quantidade", "20.000"}, {"Unidade", "UN"}} ) 
+	aAdd( aInfo, {{"Centro de Custo", "11140001001"}, {"Situação", "Normal"}} ) 
+	aAdd( aInfo, {{"Previsão", "24/06/2026"}, {"Entrega", "24/06/2026"}} ) 
+	aAdd( aInfo, {{"Data Ajuste inicial", "  /  /     "}, {"Data Ajuste final", "  /  /     "}} )
+	aAdd( aInfo, {{"Realizado inicial", "  /  /     "}, {"Realizado final", "  /  /     "}} )
+	oPdf:AddBlocoInfo( aInfo )
+		
+	oPdf:AddQRCode("11367201002", 60)							// [OPCIONAL] Se tiver QRCODE
+	oPdf:AddDestaque("Observação:", "PV 021341 - OHANA ***") 	// [OPCIONAL] Bloco de destaque
+
+
+	// ===== 4. Bloco de dados ---- Monta uma tabela com os dados a serem impressos
+	aColumns := {}
+	aRows 	 := {}
+	aAlign   := {}
+	oPdf:AddSecao("Empenho", 1) // Adicona seção de impressão
+		
+	// Colunas da tabela
+	aAdd( aColumns, "Código" ) 
+	aAdd( aColumns, "Descrição" ) 
+	aAdd( aColumns, "Quantidade" ) 
+	aAdd( aColumns, "UM" ) 
+	aAdd( aColumns, "ARM" ) 
+	aAdd( aColumns, "Descrição" ) 
+
+	// Linhas da tabela
+	For nX := 1 to 1
+		aAdd( aRows, {"ESCRIT00035"	, "ETIQUETA PRODUCAO RL C/663 103X85MM"		, "18,000"	, "MT", "20", "MATERIAL DE EMBALAGEM"} )
+		aAdd( aRows, {"ESCRIT00262"	, "ETIQUETA 32MM APROVADO VERDE REDONDA CQ"	, "18,000 "	, "HR", "20", "MATERIAL DE EMBALAGEM"} )
+		aAdd( aRows, {"FITAAD00001"	, "FITA ADESIVA RL 72X100MTS"				, "18,000"	, "KG", "01", "PRODUTO ACABADO"} )
+		aAdd( aRows, {"MOD8010151"	, "GGF GASTOS GERAIS DE FABRICACAO - SOPRO"	, "26,000"	, "UN", "10", "MATERIA PRIMA"} )
+		aAdd( aRows, {"POLIETIL003"	, "POLIETILENO A/D GF4950HS - SOPRO"		, "1,547"	, "UN", "20", "MATERIAL DE EMBALAGEM"} )
+		aAdd( aRows, {"SACO0000001"	, "SACO PLASTICO 1,03 X 1,62 X 0,09 MICRAS"	, "185,400"	, "UN", "20", "MATERIAL DE EMBALAGEM"} )
+	Next nX
+
+	// [OPCIONAL] Alinhamento das colunas
+	aAdd( aAlign, "esq" ) 
+	aAdd( aAlign, "esq" ) 
+	aAdd( aAlign, "dir" ) 
+	aAdd( aAlign, "esq" ) 
+	aAdd( aAlign, "esq" ) 
+	aAdd( aAlign, "esq" ) 
+
+	// Montagem da tabela com base nos arrays, colunas, linhas e alinhamento	
+	oPdf:AddTabela( aColumns, aRows, aAlign )		// monta a tabela 
+
+	// OPCIONAL] Quebra de página
+	oPdf:AddQuebraPagina() 
+
+
+	// OPCIONAL] Monta mais uma seção de impressão
+	aColumns := {}
+	aRows 	 := {}
+	aAlign   := {}
+	oPdf:AddSecao("Recurso", 2)
+		
+	// Colunas da tabela
+	aAdd( aColumns, "Recurso" ) 
+	aAdd( aColumns, " " ) 
+	aAdd( aColumns, "Ferramenta" ) 
+	aAdd( aColumns, " " ) 
+	aAdd( aColumns, "Operação" ) 
+	aAdd( aColumns, " " ) 
+
+	// Linhas da tabela
+	For nX := 1 to 1
+		aAdd( aRows, {"SP007M", "SOPRO-BATTENFELD", "TP027", "TAMPA 35 LISA", "10", "SOPRO"} )
+	Next nX
+
+	// Alinhamento das colunas
+	aAdd( aAlign, "esq" ) 
+	aAdd( aAlign, "esq" ) 
+	aAdd( aAlign, "esq" ) 
+	aAdd( aAlign, "esq" ) 
+	aAdd( aAlign, "esq" ) 
+	aAdd( aAlign, "esq" ) 
+		
+	oPdf:AddTabela( aColumns, aRows, aAlign )
+
+	// ---- Geracao  o arquivo pdf ----
+	If !oPdf:ToPdf()
+		MsgStop(oPdf:GetErro(), "Falha na geracao do relatorio")
+	EndIf
+
+Return
